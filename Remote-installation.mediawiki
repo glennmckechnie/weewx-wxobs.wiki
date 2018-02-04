@@ -133,7 +133,7 @@ You probably won't get that and instead will get an error of some sort, the foll
      [...]: wxobs: code 12, rsync failed, executed in  0.28 seconds to pi@192.168.1.2:/usr/share/php
 </pre>
 
-This states that a permission error has occured and this is more than likely to be because the user pi, doesn't have permission to write to the /usr/share/php directory to place the config file for wxobs.inc.
+This states that a permission error has occured and this is more than likely to be because the user pi, doesn't have permission to write to the ''/usr/share/php'' directory to place the config file for '''wxobs.inc'''
 This file contains passwords for mysql, paths to the databases and additions to php (such as the addition of a timezone string.
 If this error is occuring with the sqlite database then the files location is not as critical as the information within it doesn't expose passwords or the like. There is nothing there that is not known, or easily found elsewhere. For that reason it's location is less critical and it can be located somewhere else without ill effect - providing the web server can find it, and it's reasonably secure (notes above not withstanding).
 
@@ -149,7 +149,7 @@ wxobs/skin.conf offers an option to change it...
 
 You could use /tmp or any other location that the webserver can access.
 If you don't mind that it becomes available on your webserver then select a path to it within weewx or one level up.
-ie;  _/var/www/html/weewx_ or _/var/www/html_
+ie;  ''/var/www/html/weewx'' or ''/var/www/html''
 
 == another error ==
 <pre>
@@ -159,12 +159,7 @@ ie;  _/var/www/html/weewx_ or _/var/www/html_
 </pre>
 
 With this one we have changed the database location in weewx.conf (which is okay) but we don't have the same directory on the remote sever. 
-The fix is to log in to the remote sever, add the directory _/etc/weewx/archive_ and make it writable by the user.
-   
-
-
-
-
+The fix is to log in to the remote sever, add the directory ''/etc/weewx/archive'' and make it writable by the user.
 
 
 = With MySQL =
