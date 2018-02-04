@@ -1,5 +1,6 @@
 = Remote =
-weewx-wxobs requires access to the weewx database to generate the pages as it does.
+
+wxobs requires access to the weewx database to generate and display its pages.
 
 If you move your web pages to another server by using weewx's built in transfer routines as found in weewx.conf...
 <pre>
@@ -9,13 +10,13 @@ If you move your web pages to another server by using weewx's built in transfer 
          [[RSYNC]]
             [...]
 </pre>
-then wxobs will also be transferred. However, it won't be able to access the database because that does not get transferred by those same weewx FTP or RSYNC routines.
+then wxobs will also be transferred. However, it won't be able to access the database because that does '''not''' get transferred by those same weewx FTP or RSYNC routines.
 
 = With SQLite =
 sqlite is the default database type for a fresh install of weewx. If you've done nothing to change it, this is what you'll have.
 
 An sqlite database can be simply copied to another destination (unlike a mysql setup) and should survive the disruption if there are no writes occuring while it's being done.
-If we do it during the report cycle, which is when we'll be doing the move, there will be no writes so all should be good and a current, or updated, database will be available on the remote machine.
+wxobs can do that database copy operation during the report cycle when there will be no write operations to the database so all should go smoothly and a current, or updated, database will be available on the remote machine for the wxobs php file ''(wxobs/index.php)'' that has been transferred there, to use.
 
 == SSH with authentication key instead of password ==
 This is an essential requirement for rsync to be used to access a remote server unattended - as we are doing with remote access.
