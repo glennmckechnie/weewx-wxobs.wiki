@@ -1,8 +1,8 @@
 = Remote =
 
-wxobs requires access to the weewx database to generate and display its pages.
+wxobs requires access to the weewx database to generate and display the pages you will see.
 
-If you move your web pages to another server by using weewx's built in transfer routines as found in weewx.conf...
+If you move your web pages to another server by using weewx's built in transfer routines, as found in weewx.conf...
 <pre>
      [StdReport]
          [[FTP]]
@@ -10,7 +10,23 @@ If you move your web pages to another server by using weewx's built in transfer 
          [[RSYNC]]
             [...]
 </pre>
-then wxobs will also be transferred. However, it won't be able to access the database because that does '''not''' get transferred by those same weewx FTP or RSYNC routines.
+then wxobs will also be transferred as it is part of the weewx web directory too. However, it won't be able to access the database because that does '''not''' get transferred by those same weewx FTP or RSYNC routines.
+
+What we need to do is give that remote wxobs access to the database back at the original machine, or move the database and php config file.
+
+However, first, get wxobs/index.php working locally. Once that is done you can go the next step and get it operating remotely.
+
+== What's needed, an overview ==
+Mysql can probably be done by rewriting the weewx/weewx.conf entry by replacing localhost with the address (DNS or IP) of that (localhost) machine. Or pointing it to a local slave installation of mysql (backup and convenience in one) I haven't done either of those options. If you do a mysql remote setup I'd be pleased to know how it goes, and will expand these notes accordingly.
+
+Sqlite can be done with the remote (soon to be master) branch of weewx-wxobs. The skin.conf file has the config settings and a rudmentary overview. This page offers some further help.
+
+With a working installation of wxobs running with the sqlite database,
+* We need to transfer the local database to the same location on the remote machine.
+* We need to copy the local php include file to the same location on the remote machine. (The location of this can be changed if required.)
+* It's assumed you already have the local weewx web directory copied to it's equivalent location on the remote. (If you haven't, you need to do that first, and you might as well use weewx's RSYNC to do it as we can then benefit from the password-less access
+
+
 
 = With SQLite =
 sqlite is the default database type for a fresh install of weewx. If you've done nothing to change it, this is what you'll have.
@@ -18,11 +34,14 @@ sqlite is the default database type for a fresh install of weewx. If you've done
 An sqlite database can be simply copied to another destination (unlike a mysql setup) and should survive the disruption if there are no writes occuring while it's being done.
 wxobs can do that database copy operation during the report cycle when there will be no write operations to the database so all should go smoothly and a current, or updated, database will be available on the remote machine for the wxobs php file ''(wxobs/index.php)'' that has been transferred there, to use.
 
+* We will use rsync, the program. 
+* Just as weewx uses rsync to perform its own RSYNC
+
 == SSH with authentication key instead of password ==
 This is an essential requirement for rsync to be used to access a remote server unattended - as we are doing with remote access.
-If you are using the RSYNC feature in weewx already then you've more than likely done it already, and can use the user name that you have configured there.
+If you are using the RSYNC feature in weewx already then you will have set it up already and therfore well on your way. Use the user name that you have configured there, and it should be the same server.
 
-If you haven't done it yet there are a few tutorials out there. Have a read of them and and configure your user accordingly.
+If you haven't done it yet there are a few tutorials out there. Have a read of them and configure your user accordingly.
 * [https://debian-administration.org/article/530/SSH_with_authentication_key_instead_of_password SSH with authentication key instead of password]
 * [https://www.debian.org/devel/passwordlessssh How to set up ssh so you aren't asked for a password]
 
