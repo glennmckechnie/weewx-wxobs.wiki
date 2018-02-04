@@ -19,7 +19,7 @@ If we do it during the report cycle, which is when we'll be doing the move, ther
 
 == SSH with authentication key instead of password ==
 This is an essential requirement for rsync to be used to access a remote server unattended - as we are doing with remote access.
-If you are using the RSYNC feature in weewx already then you've more than likely done it already, and can use the user that you have configured there.
+If you are using the RSYNC feature in weewx already then you've more than likely done it already, and can use the user name that you have configured there.
 
 If you haven't done it yet there are a few tutorials out there. Have a read of them and and configure your user accordingly.
 * [https://debian-administration.org/article/530/SSH_with_authentication_key_instead_of_password SSH with authentication key instead of password]
@@ -89,13 +89,13 @@ To set this up you need to edit the section in wxobs/skin.conf, which appears as
          rsync_user =
          rsync_machine =
 </pre>
-If either the rsync_user field  OR the rsync_machine is empty, nothing will occur.
+If either the rsync_user field OR the rsync_machine field is empty, no transfer can or will occur.
 If you are not using sqlite, it doesn't matter what you have here, it will be silently ignored.
 
 If you satisfy the above criteria, and have public key (password less) access configured between your database machine and the remote machine then the logs will show some information.
 
 == wxobs_debug ==
-They will show more if you set wxobs_debug option in the skin.conf file, as follows
+The lofs will show more if you set wxobs_debug option in the skin.conf file, as follows
 
 <pre>
          # debug output:
@@ -123,9 +123,20 @@ The last line, the include file transfer, will become 0 on subsequent transfers 
       [...] wxobs: rsync'd 0 bytes bytes in 0 files (153 bytes) in 0.29 seconds
 </pre>
 
-
 == An error ==
-You probably won't get that and instead will get an error of some sort, the following is one that you will probably see on your first run...
+
+You probably won't get the above success on your first run and instead will get an error of some sort, the following is one that you will probably see...
+<pre>
+     [...]: wxobs: rsync cmd is ... ['rsync', '-ac', '--stats', '--compress', '/etc/weewx/archive/sqlitedupe.sdb', 'pinochio@192.168.1.62:/etc/weewx/archive']
+     [...]: wxobs:  ERR Permission error in rsync command, probably at remote end authentication ! FIX ME !·
+     [...]: wxobs: code 12, rsync failed, executed in  5.98 seconds to pi@192.168.1.2:/etc/weewx/archive
+</pre>
+
+With this one we have changed the database location in weewx.conf (which is okay) but we don't have the same directory on the remote sever. 
+The fix is to log in to the remote sever, add the directory ''/etc/weewx/archive'' and make it writable by the user.
+
+== Another error ==
+
 
 <pre>
      [...]: wxobs: rsync cmd is ... ['rsync', '-ac', '--stats', '--compress', '/usr/share/php/wxobs_sqlitedupe.inc', 'pi@192.168.1.2:/usr/share/php']
@@ -134,10 +145,16 @@ You probably won't get that and instead will get an error of some sort, the foll
 </pre>
 
 This states that a permission error has occured and this is more than likely to be because the user pi, doesn't have permission to write to the ''/usr/share/php'' directory to place the config file for '''wxobs.inc'''
-This file contains passwords for mysql, paths to the databases and additions to php (such as the addition of a timezone string.
-If this error is occuring with the sqlite database then the files location is not as critical as the information within it doesn't expose passwords or the like. There is nothing there that is not known, or easily found elsewhere. For that reason it's location is less critical and it can be located somewhere else without ill effect - providing the web server can find it, and it's reasonably secure (notes above not withstanding).
 
-=== include path ===
+This file contains passwords for mysql (if you were using that), paths to the database for sqlite and additions to php (such as the inclusion of a timezone setting.)
+
+If this error is occuring with the sqlite database, then the files location is not as critical as the information that's within it doesn't expose passwords or the like. There is nothing in there that is not known, or easily found elsewhere.
+ 
+For that reason it's location is less critical and it can be located somewhere else without ill effect - providing the web server can find it, and it's reasonably secure (notes above not withstanding).
+If it's all on a local LAN then there are fewer security implications if you can trust your intranet users.
+
+
+=== The include path ===
 wxobs/skin.conf offers an option to change it...
 <pre>
     [wxobs]
@@ -151,16 +168,31 @@ You could use /tmp or any other location that the webserver can access.
 If you don't mind that it becomes available on your webserver then select a path to it within weewx or one level up.
 ie;  ''/var/www/html/weewx'' or ''/var/www/html''
 
-== another error ==
+=== Stopping the transfer of the include file ===
+
+By default this is set to '''True''', ie:- always send it.
+
+If the include file is really giving you grief, and you want to stop sending it then the undocumented switch for the skin.conf file is to set '''send_include = False''' and to stop sending it. It's placement and upkeep in its intended destination is then your responsibility.
+
+You may want to do this if you want to keep it in the recommended location (by the PHP maintainers) which is as defined in the php.ini file, and where its data is most secure. If you're getting the permission errors on the rsync transfer and don't want to, or can't, change the permissions on the remote side then you can instead place the generated file into its location manually and then turn off the rsync transfer for that file.
+
+If that file later disappears, or you change databases and need an updated include file then you'll have to replace it manually. But first you'll have to remember that you did it in the first place!
+
 <pre>
-     [...]: wxobs: rsync cmd is ... ['rsync', '-ac', '--stats', '--compress', '/etc/weewx/archive/sqlitedupe.sdb', 'pinochio@192.168.1.62:/etc/weewx/archive']
-     [...]: wxobs:  ERR Permission error in rsync command, probably at remote end authentication ! FIX ME !·
-     [...]: wxobs: code 12, rsync failed, executed in  5.98 seconds to pi@192.168.1.2:/etc/weewx/archive
+        [[Remote]]
+        # This section is used ONLY if you wish to use wxobs on a remote machine
+        # where it cannot access the database.
+        # It is for the sql database only, mysql should be accesable by replacing
+        # hostname with the actual ip address (localhost)
+        # to run it requires a valid entry for both values eg: -
+        #rsync_user = pi
+        #rsync_machine = 192.168.1.2
+        #rsync_user =
+        #rsync_machine =
+        rsync_user = pi
+        rsync_machine = 192.168.1.2
+        send_include = False
 </pre>
-
-With this one we have changed the database location in weewx.conf (which is okay) but we don't have the same directory on the remote sever. 
-The fix is to log in to the remote sever, add the directory ''/etc/weewx/archive'' and make it writable by the user.
-
 
 = With MySQL =
 If you save to a mysql database you may be able to access it from this remote machine by changing the weewx.conf section under 
