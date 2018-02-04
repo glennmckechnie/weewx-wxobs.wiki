@@ -1,1 +1,3 @@
 Welcome to the weewx-wxobs wiki!
+
+[[Remote installation]]
