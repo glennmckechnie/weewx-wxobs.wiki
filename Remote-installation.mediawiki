@@ -5,28 +5,27 @@ wxobs requires access to the weewx database to generate and display the pages yo
 If you move your web pages to another server by using weewx's built in transfer routines, as found in weewx.conf...
 <pre>
      [StdReport]
-         [[FTP]]
+         [[FTP]] # one method
             [...]
-         [[RSYNC]]
+         [[RSYNC]] # another method
             [...]
 </pre>
-then wxobs will also be transferred as it is part of the weewx web directory too. However, it won't be able to access the database because that does '''not''' get transferred by those same weewx FTP or RSYNC routines.
+then wxobs will also be transferred. It is part of the weewx web directory so it will be transferred with the rest of it.
+However, it won't be able to access the database because that does '''not''' get transferred by those same weewx FTP or RSYNC routines.
 
-What we need to do is give that remote wxobs access to the database back at the original machine, or move the database and php config file.
+What we need to do is give that remote wxobs access to the database back at the original machine, or move the database to the same remote machine, server. We also need to move the php config file so that it picks up the change.
 
-However, first, get wxobs/index.php working locally. Once that is done you can go the next step and get it operating remotely.
+Before we set up any remote servers; you must get wxobs/index.php working locally. Once that is done you can go the next step and get it operating remotely.
 
 == What's needed, an overview ==
 Mysql can probably be done by rewriting the weewx/weewx.conf entry by replacing localhost with the address (DNS or IP) of that (localhost) machine. Or pointing it to a local slave installation of mysql (backup and convenience in one) I haven't done either of those options. If you do a mysql remote setup I'd be pleased to know how it goes, and will expand these notes accordingly.
 
-Sqlite can be done with the remote (soon to be master) branch of weewx-wxobs. The skin.conf file has the config settings and a rudmentary overview. This page offers some further help.
-
+Sqlite can be done with the remote branch (soon to be master) of weewx-wxobs. The skin.conf file has the config settings and a rudmentary overview. This page attempts to expand on those notes and tie it all together.
+== Requirements ==
 With a working installation of wxobs running with the sqlite database,
 * We need to transfer the local database to the same location on the remote machine.
-* We need to copy the local php include file to the same location on the remote machine. (The location of this can be changed if required.)
-* It's assumed you already have the local weewx web directory copied to it's equivalent location on the remote. (If you haven't, you need to do that first, and you might as well use weewx's RSYNC to do it as we can then benefit from the password-less access
-
-
+* We need to copy the local php include file to the same location on the remote machine. The location of this file can be changed if required, and if it's done through the settings in skin.conf .
+* It's assumed you already have the local weewx web directory copied to it's equivalent location on the remote server. If you haven't, you need to set up that process first. If you use weewx's RSYNC you'll be performing the configuration stepd for password-less access and wxobs will benefit from that action, wxobs requires it as well.
 
 = With SQLite =
 sqlite is the default database type for a fresh install of weewx. If you've done nothing to change it, this is what you'll have.
@@ -34,18 +33,18 @@ sqlite is the default database type for a fresh install of weewx. If you've done
 An sqlite database can be simply copied to another destination (unlike a mysql setup) and should survive the disruption if there are no writes occuring while it's being done.
 wxobs can do that database copy operation during the report cycle when there will be no write operations to the database so all should go smoothly and a current, or updated, database will be available on the remote machine for the wxobs php file ''(wxobs/index.php)'' that has been transferred there, to use.
 
-* We will use rsync, the program. 
-* Just as weewx uses rsync to perform its own RSYNC
+* We will use rsync, the program and it will be called by our report: wxobs 
+* Just as weewx uses the rsync program to perform its RSYNC report.
 
 == SSH with authentication key instead of password ==
-This is an essential requirement for rsync to be used to access a remote server unattended - as we are doing with remote access.
-If you are using the RSYNC feature in weewx already then you will have set it up already and therfore well on your way. Use the user name that you have configured there, and it should be the same server.
+This is an essential requirement for rsync to be used to access a remote server unattended - as we are doing with our remote server access.
+If you are using the RSYNC feature in weewx already, then you will have iconfigured it already. We can use that user name for our transfer because i9t should have the required permissions. Especially if we change the database and include file locations to reside in the web directory.  I'm assuming too, that we are sending to the same server.
 
 If you haven't done it yet there are a few tutorials out there. Have a read of them and configure your user accordingly.
 * [https://debian-administration.org/article/530/SSH_with_authentication_key_instead_of_password SSH with authentication key instead of password]
 * [https://www.debian.org/devel/passwordlessssh How to set up ssh so you aren't asked for a password]
 
-Or follow this walk through, substituting names as required.
+Or follow this walk through, substituting names as required. Yes, you can use root, or if that's too bold then you can drop back to a normal user that has the required privileges.
 <pre>
 READ WRITE : root@raspberrypi:~# ssh-keygen 
 Generating public/private rsa key pair.
@@ -108,14 +107,26 @@ To set this up you need to edit the section in wxobs/skin.conf, which appears as
          #rsync_machine = 192.168.1.62
          rsync_user =
          rsync_machine =
+         #                                                                                                                                                                                                                                                                                                                      
+         # The option exists to move both the files to a single directory of your                                                                                                                                                                                                                                               
+         # choosing. This should help if you have permission issues or limited                                                                                                                                                                                                                                                  
+         # access to the remote server. wxobs will attempt to create the directory                                                                                                                                                                                                                                              
+         # if it doesn't exist.                                                                                                                                                                                                                                                                                                 
+         # The default is to use the same as the local settings                                                                                                                                                                                                                                                                 
+#        dest_directory =                                                                                                                                                                                                                                                                                                      
+         #                                                                                                                                                                                                                                                                                                                      
+         # The option also exists to only send the include file once (in case you                                                                                                                                                                                                                                               
+         # decide to manually configure it)
 </pre>
 If either the rsync_user field OR the rsync_machine field is empty, no transfer can or will occur.
 If you are not using sqlite, it doesn't matter what you have here, it will be silently ignored.
 
-If you satisfy the above criteria, and have public key (password less) access configured between your database machine and the remote machine then the logs will show some information.
+If you satisfy the above criteria, and have public key (password less) access configured between your database machine and the remote machine then the logs will show some information. Hopefully it will be a success.
+
+If you wish you can reset the remote directory to be different to the local one (the defaults are ''/usr/share/php'' and ''/var/lib/'' for the include file and database respectively.)
 
 == wxobs_debug ==
-The lofs will show more if you set wxobs_debug option in the skin.conf file, as follows
+The logs will show more if you set wxobs_debug option in the skin.conf file, as follows
 
 <pre>
          # debug output:
@@ -130,7 +141,7 @@ The lofs will show more if you set wxobs_debug option in the skin.conf file, as 
          wxobs_debug = 2 
 </pre>
 
-with wxobs debug set to 2, public key access configured and writable directories you should be greeted with something like...
+with wxobs debug set to 2, public key access configured and writeable directories you should be greeted with something like...
 <pre>
         [...]: wxobs: rsync cmd is ... ['rsync', '-ac', '--stats', '--compress', '/var/lib/weewx/sqlitedupe.sdb', 'pi@192.168.1.2:/var/lib/weewx']
         [...]: wxobs: rsync'd 69,216 bytes bytes in 1 files (3,747,840 bytes) in 0.50 seconds
@@ -145,14 +156,14 @@ The last line, the include file transfer, will become 0 on subsequent transfers 
 
 == An error ==
 
-You probably won't get the above success on your first run and instead will get an error of some sort, the following is one that you will probably see...
+You probably won't get the above success on your first run and instead will get an error of some sort, the following is one that you will might see...
 <pre>
      [...]: wxobs: rsync cmd is ... ['rsync', '-ac', '--stats', '--compress', '/etc/weewx/archive/sqlitedupe.sdb', 'pinochio@192.168.1.62:/etc/weewx/archive']
      [...]: wxobs:  ERR Permission error in rsync command, probably at remote end authentication ! FIX ME !·
      [...]: wxobs: code 12, rsync failed, executed in  5.98 seconds to pi@192.168.1.2:/etc/weewx/archive
 </pre>
 
-With this one we have changed the database location in weewx.conf (which is okay) but we don't have the same directory on the remote sever. 
+With this error we have changed the database location in weewx.conf (which is okay) but we don't have the same directory on the remote sever. 
 The fix is to log in to the remote sever, add the directory ''/etc/weewx/archive'' and make it writable by the user.
 
 == Another error ==
@@ -164,13 +175,13 @@ The fix is to log in to the remote sever, add the directory ''/etc/weewx/archive
      [...]: wxobs: code 12, rsync failed, executed in  0.28 seconds to pi@192.168.1.2:/usr/share/php
 </pre>
 
-This states that a permission error has occured and this is more than likely to be because the user pi, doesn't have permission to write to the ''/usr/share/php'' directory to place the config file for '''wxobs.inc'''
+This states that a permission error has occurred and this is more than likely to be because the user pi, doesn't have permission to write to the ''/usr/share/php'' directory to place the config file for '''wxobs.inc'''
 
 This file contains passwords for mysql (if you were using that), paths to the database for sqlite and additions to php (such as the inclusion of a timezone setting.)
 
-If this error is occuring with the sqlite database, then the files location is not as critical as the information that's within it doesn't expose passwords or the like. There is nothing in there that is not known, or easily found elsewhere.
+If this error is occurring with the sqlite database, then the files location is not as critical. The information that's within it is fairly mundane. We don't expose passwords or the like and there is nothing in it that is not known, or easily found elsewhere.
  
-For that reason it's location is less critical and it can be located somewhere else without ill effect - providing the web server can find it, and it's reasonably secure (notes above not withstanding).
+For that reason it's location is less critical and it can be located somewhere else without ill effect - providing the web server can find it, and it's reasonably secure (notes above not withstanding). The webserver is a likely candidate
 If it's all on a local LAN then there are fewer security implications if you can trust your intranet users.
 
 
@@ -192,7 +203,7 @@ ie;  ''/var/www/html/weewx'' or ''/var/www/html''
 
 By default this is set to '''True''', ie:- always send it.
 
-If the include file is really giving you grief, and you want to stop sending it then the undocumented switch for the skin.conf file is to set '''send_include = False''' and to stop sending it. It's placement and upkeep in its intended destination is then your responsibility.
+If the include file is really giving you grief, and you want to stop sending it then the switch for the skin.conf file can be set by adding '''send_include = False'''. This will stop sending it. It's placement, and upkeep in its intended destination is then your responsibility.
 
 You may want to do this if you want to keep it in the recommended location (by the PHP maintainers) which is as defined in the php.ini file, and where its data is most secure. If you're getting the permission errors on the rsync transfer and don't want to, or can't, change the permissions on the remote side then you can instead place the generated file into its location manually and then turn off the rsync transfer for that file.
 
